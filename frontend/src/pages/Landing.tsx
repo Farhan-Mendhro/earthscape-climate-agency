@@ -10,8 +10,8 @@ const indicators = [
   { icon: Wind, name: 'Wind' }, { icon: Waves, name: 'Sea level' }, { icon: TriangleAlert, name: 'Anomalies' },
 ]
 
-// Repeat enough items so one half is wider than a 2560px monitor
-const stripItems = [...indicators, ...indicators, ...indicators, ...indicators]
+// Repeat enough items so each half is wider than even a 5K ultrawide monitor
+const stripItems = Array.from({ length: 6 }, () => indicators).flat()
 
 function StripGroup({ hidden = false }: { hidden?: boolean }) {
   return (
