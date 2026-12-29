@@ -26,7 +26,14 @@ if hdfs dfs -test -e "$OUTPUT_PATH" 2>/dev/null; then
     exit 1
 fi
 
+# Partition by source|location (field 1) and sort by (source|location, date) (fields 1-2)
+# so all dates for the same source/location reach the same reducer in order.
 hadoop jar "$STREAMING_JAR" \
+    -D stream.map.output.field.separator=$'\t' \
+    -D stream.num.map.output.key.fields=2 \
+    -D mapreduce.partition.keypartitioner.options=-k1,1 \
+    -D mapreduce.partition.keycomparator.options="-k1,2" \
+    -partitioner org.apache.hadoop.mapred.lib.KeyFieldBasedPartitioner \
     -files "$SCRIPT_DIR/mapper.py,$SCRIPT_DIR/reducer.py" \
     -input "$INPUT_PATH" \
     -output "$OUTPUT_PATH" \

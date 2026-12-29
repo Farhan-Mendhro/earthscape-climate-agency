@@ -27,6 +27,8 @@ if hdfs dfs -test -e "$OUTPUT_PATH" 2>/dev/null; then
 fi
 
 hadoop jar "$STREAMING_JAR" \
+    -D stream.map.output.field.separator=$'\t' \
+    -D stream.num.map.output.key.fields=1 \
     -files "$SCRIPT_DIR/mapper.py,$SCRIPT_DIR/reducer.py" \
     -input "$INPUT_PATH" \
     -output "$OUTPUT_PATH" \

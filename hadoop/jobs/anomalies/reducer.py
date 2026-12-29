@@ -1,67 +1,99 @@
 #!/usr/bin/env python3
 """Reducer for EarthScape climate anomaly detection.
 
-Uses previous-year records for the same month as a baseline.
-Minimum baseline threshold: 3 prior years (MIN_BASELINE_YEARS = 3).
-Anomaly threshold: |value - baseline_mean| >= 2.0 * baseline_std (when std > 0).
+Matches the standalone analytics script's robust median/MAD method:
+- Uses individual previous-year readings from the SAME calendar month
+  (never compares daily readings against annual monthly averages).
+- Removes exact duplicates and drops conflicting duplicate dates.
+- Baseline requires MIN_BASELINE_YEARS prior years and MIN_BASELINE_RECORDS readings.
+- Modified z-score: 0.6745 * (value - median) / MAD
+  (falls back to mean absolute deviation when MAD is 0 and baseline varies).
 """
 
 import math
+import statistics
 import sys
+from collections import defaultdict
 
-# Minimum number of prior years required to form a valid baseline
 MIN_BASELINE_YEARS = 3
-
-# Number of standard deviations from the baseline mean to flag as an anomaly
-ANOMALY_STD_MULTIPLIER = 2.0
-
-
-def compute_mean_and_std(values):
-    """Return (mean, sample_std) for a list of floats."""
-    n = len(values)
-    mean = sum(values) / n
-    if n < 2:
-        return mean, 0.0
-    variance = sum((x - mean) ** 2 for x in values) / (n - 1)
-    return mean, math.sqrt(variance)
+MIN_BASELINE_RECORDS = 10
+ANOMALY_THRESHOLD = 3.5
 
 
-def process_group(key, records):
-    """Evaluate records for one source|location|variable|unit group."""
-    source, location, variable, unit = key.split("|")
+def count(name):
+    sys.stderr.write(f"reporter:counter:EarthScape,{name},1\n")
 
-    # Group historical values by (month, year)
-    monthly_by_year = {}
+
+def deduplicate(records):
+    """Collapse exact duplicates and drop conflicting values on the same date."""
+    by_date = defaultdict(list)
+    for rec in records:
+        year, month, day, val = rec
+        by_date[(year, month, day)].append(val)
+
+    clean = []
+    for (year, month, day), vals in sorted(by_date.items()):
+        unique_vals = set(vals)
+        if len(unique_vals) > 1:
+            count("ANOMALY_DUPLICATE_CONFLICT")
+            continue
+        if len(vals) > 1:
+            count("ANOMALY_EXACT_DUPLICATE")
+        clean.append((year, month, day, vals[0]))
+    return clean
+
+
+def process_group(key, raw_records):
+    """Evaluate records for one source|location|variable|unit|month group."""
+    parts = key.split("|")
+    if len(parts) != 5:
+        count("ANOMALY_BAD_KEY")
+        return
+    source, location, variable, unit, _month = parts
+
+    records = deduplicate(raw_records)
+
+    # Group clean readings by integer year for fast prior-year lookups
+    readings_by_year = defaultdict(list)
+    for year, _month_s, _day, val in records:
+        readings_by_year[year].append(val)
+
+    # Evaluate each reading against all prior-year readings from the same month
     for year, month, day, val in records:
-        monthly_by_year.setdefault((month, year), []).append(val)
-
-    # Compute monthly mean per year
-    year_month_means = {}
-    for (month, year), vals in monthly_by_year.items():
-        year_month_means[(month, year)] = sum(vals) / len(vals)
-
-    # Check each record against prior years of the same month
-    for year, month, day, val in records:
-        prior_years = sorted(
-            y for (m, y) in year_month_means if m == month and y < year
-        )
+        prior_years = [y for y in readings_by_year if y < year]
         if len(prior_years) < MIN_BASELINE_YEARS:
             continue
 
-        baseline_vals = [year_month_means[(month, y)] for y in prior_years]
-        mean, std = compute_mean_and_std(baseline_vals)
+        baseline_vals = []
+        for y in prior_years:
+            baseline_vals.extend(readings_by_year[y])
 
-        if std == 0.0:
+        if len(baseline_vals) < MIN_BASELINE_RECORDS:
             continue
 
-        z_score = (val - mean) / std
-        if abs(z_score) >= ANOMALY_STD_MULTIPLIER:
+        median = statistics.median(baseline_vals)
+        deviations = [abs(x - median) for x in baseline_vals]
+        mad = statistics.median(deviations)
+        difference = val - median
+
+        if mad > 0:
+            score = 0.6745 * difference / mad
+        elif any(deviations):
+            mean_dev = statistics.fmean(deviations)
+            score = difference / (1.253314 * mean_dev)
+        else:
+            count("ANOMALY_NO_VARIABILITY")
+            continue
+
+        if abs(score) > ANOMALY_THRESHOLD:
             date_str = f"{year}-{month}-{day}"
             print(
                 f"{source},{location},{date_str},{variable},{val},{unit},"
-                f"baseline_mean={mean:.4f},baseline_std={std:.4f},"
-                f"baseline_years={len(prior_years)},z_score={z_score:.2f}"
+                f"baseline_median={median:.4f},baseline_mad={mad:.4f},"
+                f"baseline_years={len(prior_years)},baseline_n={len(baseline_vals)},"
+                f"score={score:.3f}"
             )
+            count("ANOMALY_FLAGGED")
 
 
 def main():
@@ -71,20 +103,27 @@ def main():
     for line in sys.stdin:
         line = line.strip()
         if not line or "\t" not in line:
+            count("ANOMALY_REDUCER_BAD_LINE")
             continue
 
         key, payload = line.split("\t", 1)
         parts = payload.split(",")
         if len(parts) != 4:
+            count("ANOMALY_REDUCER_BAD_PAYLOAD")
             continue
 
-        year, month, day, val_str = parts
+        year_str, month_str, day_str, val_str = parts
         try:
+            year = int(year_str)
             val = float(val_str)
         except ValueError:
+            count("ANOMALY_REDUCER_BAD_VALUE")
+            continue
+        if not math.isfinite(val):
+            count("ANOMALY_REDUCER_BAD_VALUE")
             continue
 
-        record = (year, month, day, val)
+        record = (year, month_str, day_str, val)
 
         if current_key is None:
             current_key = key
