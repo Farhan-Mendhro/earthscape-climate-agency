@@ -1,7 +1,7 @@
 import { BarChart3, CheckCircle2, Clock, Cpu, Database, HardDrive, LineChart } from 'lucide-react'
 
 const highlights = [
-  { label: 'Project type', value: 'University project', detail: 'Built with clean, beginner-readable code.' },
+  { label: 'Project type', value: 'Open-source initiative', detail: 'Built with clean, beginner-readable code.' },
   { label: 'Web stack', value: 'React + Flask + MongoDB', detail: 'TypeScript UI backed by a simple JSON API.' },
   { label: 'Current data', value: 'Sample data labeled', detail: 'No fake logins or hidden mock submissions.' },
 ]
@@ -32,7 +32,7 @@ export default function AboutSection() {
       <span className="pill dot">About EarthScape</span>
       <h2>Making Climate Data Easy to Understand</h2>
       <p className="section-lead">
-        EarthScape Climate Agency is a university project designed to turn climate records into clear, readable insights.
+        EarthScape Climate Agency is an open-source initiative designed to turn climate records into clear, readable insights.
       </p>
 
       <div className="highlight-grid">

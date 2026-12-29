@@ -23,7 +23,7 @@ export default function PublicLayout() {
       <div className="site-body">
         <Outlet />
       </div>
-      <footer className="center">EarthScape Climate Agency — university project</footer>
+      <footer className="center">EarthScape Climate Agency</footer>
     </div>
   )
 }
