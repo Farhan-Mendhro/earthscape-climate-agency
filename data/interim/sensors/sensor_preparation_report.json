@@ -1,0 +1,47 @@
+{
+  "source": "SIMULATED",
+  "schema": [
+    "source",
+    "location",
+    "date",
+    "variable",
+    "value",
+    "unit"
+  ],
+  "input_csv": "/home/farhan/projects/earthscape-climate-agency/data/raw/sensors/sensor_events.csv",
+  "date_min": "2026-12-31",
+  "date_max": "2026-12-31",
+  "sensors_seen": [
+    "SIM_SENSOR_001"
+  ],
+  "input_rows": 3,
+  "valid_event_rows": 3,
+  "rejected_event_rows": 0,
+  "valid_readings": 9,
+  "missing_readings": 0,
+  "invalid_readings": 0,
+  "readings_by_variable": {
+    "T2M": {
+      "valid": 3,
+      "missing": 0,
+      "invalid": 0
+    },
+    "RH2M": {
+      "valid": 3,
+      "missing": 0,
+      "invalid": 0
+    },
+    "PRECTOTCORR": {
+      "valid": 3,
+      "missing": 0,
+      "invalid": 0
+    }
+  },
+  "output_rows": 3,
+  "output_valid_rows": 3,
+  "output_missing_rows": 0,
+  "rejected_output_rows": 0,
+  "rejection_reasons": {},
+  "output_csv": "/home/farhan/projects/earthscape-climate-agency/data/interim/sensors/normalized_climate.csv",
+  "report_json": "/home/farhan/projects/earthscape-climate-agency/data/interim/sensors/sensor_preparation_report.json"
+}

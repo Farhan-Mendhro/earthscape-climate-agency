@@ -4,6 +4,14 @@ dist/
 __pycache__/
 .venv/
 
-# Generated climate datasets (keep locally, do not commit)
-data/raw/noaa/
+# Generated climate CSVs: keep locally, do not commit
 data/interim/**/normalized_climate.csv
+
+# NOAA raw downloads
+data/raw/noaa/
+
+# NASA GIBS imagery: keep images locally, track manifests
+data/raw/nasa_gibs/
+
+# Generated sensor event CSVs
+data/raw/sensors/*.csv

@@ -13,8 +13,8 @@ import sys
 from datetime import datetime
 
 COLUMNS = ("source", "location", "date", "variable", "value", "unit")
-MISSING_TOKENS = {"", "na", "n/a", "nan", "null", "none"}
-MISSING_NUMBERS = {-999.0}
+MISSING_TOKENS = {"", "na", "n/a", "nan", "null", "none", "missing"}
+MISSING_NUMBERS = {-999.0, -999.9, -9999.0}
 DATE_FORMATS = ("%Y-%m-%d", "%Y%m%d")
 
 

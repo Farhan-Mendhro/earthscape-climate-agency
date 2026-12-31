@@ -1,0 +1,38 @@
+{
+  "source": "NASA_GIBS",
+  "study_period": {
+    "start": "2020-01-01",
+    "end": "2025-12-31"
+  },
+  "region": {
+    "bbox": "97,10,107,20",
+    "latitude": "10-20 North",
+    "longitude": "97-107 East"
+  },
+  "requested_images": 144,
+  "downloaded_images": 144,
+  "already_valid_images": 0,
+  "failed_images": 0,
+  "status": "complete",
+  "products": [
+    {
+      "name": "NOAA-20 VIIRS True Color",
+      "layer": "VIIRS_NOAA20_CorrectedReflectance_TrueColor",
+      "time_availability": "2018-01-05/2018-02-21/P1D,2018-02-24/2018-03-12/P1D,2018-03-14/2019-12-31/P1D,2020-01-02/2022-01-12/P1D,2022-01-14/2026-12-31/P1D"
+    },
+    {
+      "name": "NOAA-20 VIIRS Monthly Daytime LST",
+      "layer": "VIIRS_NOAA20_L3_Land_Surface_Temp_Monthly_Day",
+      "time_availability": "2018-01-01/2026-11-01/P1M"
+    }
+  ],
+  "manifest": "data/interim/nasa_gibs/imagery_manifest.csv",
+  "limitations": [
+    "GIBS images are rendered visualizations, not original science rasters.",
+    "RGB pixel values must not be treated as temperature measurements.",
+    "Monthly LST represents a monthly composite.",
+    "Rendered image dimensions do not represent native science resolution."
+  ],
+  "failures": [],
+  "generated_utc": "2026-12-31T16:50:08.468679+00:00"
+}

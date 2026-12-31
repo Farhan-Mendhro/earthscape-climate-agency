@@ -1,0 +1,99 @@
+{
+  "generated_at_utc": "2026-12-31T17:44:22.598222+00:00",
+  "schema": [
+    "source",
+    "location",
+    "date",
+    "variable",
+    "value",
+    "unit"
+  ],
+  "output_csv": "data/interim/combined/normalized_climate.csv",
+  "output_size_bytes": 193072167,
+  "date_min": "2020-01-01",
+  "date_max": "2026-12-31",
+  "totals": {
+    "inputs_processed": 4,
+    "rows_seen": 3234900,
+    "rows_written": 3234900,
+    "valid_rows": 3130822,
+    "missing_rows": 104078,
+    "exact_duplicates": 0,
+    "conflicting_duplicates": 0,
+    "rejected_rows": 0
+  },
+  "rows_by_source": {
+    "NASA_POWER": 2946048,
+    "NOAA_GHCN_DAILY": 282273,
+    "SIMULATED": 6579
+  },
+  "rejection_reasons": {},
+  "inputs": [
+    {
+      "dataset": "nasa_power",
+      "path": "data/interim/nasa_power/normalized_climate.csv",
+      "rows_seen": 2946048,
+      "rows_written": 2946048,
+      "valid_rows": 2946048,
+      "missing_rows": 0,
+      "exact_duplicates": 0,
+      "rejected_rows": 0,
+      "date_min": "2020-01-01",
+      "date_max": "2025-12-31"
+    },
+    {
+      "dataset": "noaa",
+      "path": "data/interim/noaa/normalized_climate.csv",
+      "rows_seen": 282273,
+      "rows_written": 282273,
+      "valid_rows": 178317,
+      "missing_rows": 103956,
+      "exact_duplicates": 0,
+      "rejected_rows": 0,
+      "date_min": "2020-01-01",
+      "date_max": "2025-12-31"
+    },
+    {
+      "dataset": "simulated",
+      "path": "data/interim/simulated/normalized_climate.csv",
+      "rows_seen": 6576,
+      "rows_written": 6576,
+      "valid_rows": 6454,
+      "missing_rows": 122,
+      "exact_duplicates": 0,
+      "rejected_rows": 0,
+      "date_min": "2020-01-01",
+      "date_max": "2025-12-31"
+    },
+    {
+      "dataset": "sensors",
+      "path": "data/interim/sensors/normalized_climate.csv",
+      "rows_seen": 3,
+      "rows_written": 3,
+      "valid_rows": 3,
+      "missing_rows": 0,
+      "exact_duplicates": 0,
+      "rejected_rows": 0,
+      "date_min": "2026-12-31",
+      "date_max": "2026-12-31"
+    }
+  ],
+  "nasa_gibs": {
+    "included_in_csv": false,
+    "note": "Satellite images are rendered visualizations kept separate from climate CSV rows.",
+    "manifest_path": "data/interim/nasa_gibs/imagery_manifest.csv",
+    "manifest_exists": true,
+    "report_path": "data/interim/nasa_gibs/collection_report.json",
+    "report_exists": true,
+    "source": "NASA_GIBS",
+    "status": "complete",
+    "requested_images": 144,
+    "downloaded_images": 144,
+    "already_valid_images": 0,
+    "failed_images": 0,
+    "study_period": {
+      "start": "2020-01-01",
+      "end": "2025-12-31"
+    }
+  }
+}
