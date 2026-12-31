@@ -1,0 +1,7 @@
+# All Python scripts in analytics/ (trends, anomaly_detection, correlations, models)
+# use only the Python standard library — no extra ML packages are required.
+#
+# Optional packages for running analytics/notebooks/climate_analysis.ipynb:
+# pandas
+# matplotlib
+# jupyter
