@@ -1,14 +1,27 @@
-"""Shared climate record schema and helper functions for EarthScape ingestion."""
+"""Shared climate record schema and helper functions for EarthScape."""
 
 import calendar
 from datetime import date, timedelta
 
-# Exact column order expected by Hadoop Streaming jobs and analytics scripts
-SCHEMA_COLUMNS = ("source", "location", "date", "variable", "value", "unit")
 
+# Exact column order used throughout the project.
+SCHEMA_COLUMNS = (
+    "source",
+    "location",
+    "date",
+    "variable",
+    "value",
+    "unit",
+)
+
+
+# Data source names.
 NASA_POWER_SOURCE = "NASA_POWER"
+NOAA_GHCN_DAILY_SOURCE = "NOAA_GHCN_DAILY"
+SIMULATED_SOURCE = "SIMULATED"
 
-# Standard units for the supported NASA POWER variables
+
+# NASA POWER parameter units.
 PARAMETER_UNITS = {
     "T2M": "C",
     "PRECTOTCORR": "mm/day",
@@ -16,27 +29,72 @@ PARAMETER_UNITS = {
     "WS10M": "m/s",
 }
 
-# Values treated as missing (preserved as empty string in normalized CSV)
-MISSING_TOKENS = {"", "na", "n/a", "nan", "null", "none"}
-MISSING_NUMBERS = {-999.0}
+
+# NOAA GHCN-Daily variable units.
+NOAA_VARIABLE_UNITS = {
+    "TMAX": "C",
+    "TMIN": "C",
+    "PRCP": "mm",
+}
+
+
+# Temperature variables used by the project.
+TEMPERATURE_VARIABLES = {
+    "T2M",
+    "TMAX",
+    "TMIN",
+}
+
+
+# Precipitation variables used by the project.
+PRECIPITATION_VARIABLES = {
+    "PRECTOTCORR",
+    "PRCP",
+    "PRECIPITATION",
+}
+
+
+# Text values treated as missing measurements.
+MISSING_TOKENS = {
+    "",
+    "na",
+    "n/a",
+    "nan",
+    "null",
+    "none",
+    "missing",
+}
+
+
+# Numeric values treated as missing measurements.
+MISSING_NUMBERS = {
+    -999.0,
+    -999.9,
+    -9999.0,
+}
 
 
 def format_location_id(lat, lon):
-    """Build a stable, readable location ID from latitude and longitude."""
+    """Create a stable location ID from latitude and longitude."""
     return f"lat_{lat:.3f}_lon_{lon:.3f}"
 
 
 def year_doy_to_date(year, doy):
-    """Convert YEAR and day-of-year (DOY) to YYYY-MM-DD, validating leap years."""
+    """Convert year and day-of-year into a YYYY-MM-DD date."""
     max_doy = 366 if calendar.isleap(year) else 365
+
     if not 1 <= doy <= max_doy:
-        raise ValueError(f"DOY {doy} is out of range for year {year} (1-{max_doy})")
+        raise ValueError(
+            f"DOY {doy} is out of range for year {year}"
+        )
+
     resolved = date(year, 1, 1) + timedelta(days=doy - 1)
+
     return resolved.isoformat()
 
 
 def make_climate_row(source, location, date_str, variable, value, unit):
-    """Return a dict matching SCHEMA_COLUMNS."""
+    """Create a climate record using the shared column names."""
     return {
         "source": source,
         "location": location,

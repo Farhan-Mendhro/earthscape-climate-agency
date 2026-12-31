@@ -1,0 +1,569 @@
+{
+  "source": "NOAA_GHCN_DAILY",
+  "start_date": "2020-01-01",
+  "end_date": "2025-12-31",
+  "region": {
+    "min_latitude": 10.0,
+    "max_latitude": 20.0,
+    "min_longitude": 97.0,
+    "max_longitude": 107.0
+  },
+  "variables": {
+    "TMAX": "C",
+    "TMIN": "C",
+    "PRCP": "mm"
+  },
+  "schema": [
+    "source",
+    "location",
+    "date",
+    "variable",
+    "value",
+    "unit"
+  ],
+  "output_csv": "data/interim/noaa/normalized_climate.csv",
+  "counts": {
+    "stations_selected": 48,
+    "station_files_available": 48,
+    "station_files_missing": 0,
+    "records_seen": 282273,
+    "rows_written": 282273,
+    "valid_rows": 178317,
+    "missing_rows": 103956,
+    "quality_flagged_rows": 81,
+    "no_source_rows": 0,
+    "invalid_values": 0,
+    "invalid_lines": 0,
+    "rejected_rows": 0,
+    "trace_precipitation_rows": 0
+  },
+  "stations": [
+    {
+      "station_id": "CBM00048991",
+      "name": "PHNOM PENH INTL",
+      "latitude": 11.547,
+      "longitude": 104.844,
+      "available_elements": [
+        "PRCP",
+        "TMAX",
+        "TMIN"
+      ]
+    },
+    {
+      "station_id": "LAM00048930",
+      "name": "LUANG PHABANG INTL",
+      "latitude": 19.897,
+      "longitude": 102.161,
+      "available_elements": [
+        "PRCP",
+        "TMAX",
+        "TMIN"
+      ]
+    },
+    {
+      "station_id": "LAM00048938",
+      "name": "SAYABOURY",
+      "latitude": 19.233,
+      "longitude": 101.733,
+      "available_elements": [
+        "PRCP",
+        "TMAX",
+        "TMIN"
+      ]
+    },
+    {
+      "station_id": "LAM00048940",
+      "name": "WATTAY INTL",
+      "latitude": 17.988,
+      "longitude": 102.563,
+      "available_elements": [
+        "PRCP",
+        "TMAX",
+        "TMIN"
+      ]
+    },
+    {
+      "station_id": "LAM00048946",
+      "name": "THAKHEK",
+      "latitude": 17.383,
+      "longitude": 104.65,
+      "available_elements": [
+        "PRCP",
+        "TMAX",
+        "TMIN"
+      ]
+    },
+    {
+      "station_id": "LAM00048948",
+      "name": "SENO",
+      "latitude": 16.667,
+      "longitude": 105.0,
+      "available_elements": [
+        "PRCP",
+        "TMIN"
+      ]
+    },
+    {
+      "station_id": "LAW00041074",
+      "name": "SAVANNAKHET L-39",
+      "latitude": 16.55,
+      "longitude": 104.7667,
+      "available_elements": [
+        "PRCP",
+        "TMAX",
+        "TMIN"
+      ]
+    },
+    {
+      "station_id": "TH000048300",
+      "name": "MAE HONG SON",
+      "latitude": 19.3,
+      "longitude": 97.833,
+      "available_elements": [
+        "PRCP",
+        "TMAX",
+        "TMIN"
+      ]
+    },
+    {
+      "station_id": "TH000048303",
+      "name": "CHIANG RAI",
+      "latitude": 19.883,
+      "longitude": 99.833,
+      "available_elements": [
+        "PRCP",
+        "TMAX",
+        "TMIN"
+      ]
+    },
+    {
+      "station_id": "TH000048325",
+      "name": "MAE SARIANG",
+      "latitude": 18.167,
+      "longitude": 97.933,
+      "available_elements": [
+        "PRCP",
+        "TMAX",
+        "TMIN"
+      ]
+    },
+    {
+      "station_id": "TH000048327",
+      "name": "CHIANG MAI",
+      "latitude": 18.783,
+      "longitude": 98.983,
+      "available_elements": [
+        "PRCP",
+        "TMAX",
+        "TMIN"
+      ]
+    },
+    {
+      "station_id": "TH000048328",
+      "name": "LAMPANG",
+      "latitude": 18.283,
+      "longitude": 99.517,
+      "available_elements": [
+        "PRCP",
+        "TMAX",
+        "TMIN"
+      ]
+    },
+    {
+      "station_id": "TH000048330",
+      "name": "PHRAE",
+      "latitude": 18.167,
+      "longitude": 100.167,
+      "available_elements": [
+        "PRCP",
+        "TMAX",
+        "TMIN"
+      ]
+    },
+    {
+      "station_id": "TH000048351",
+      "name": "UTTARADIT",
+      "latitude": 17.617,
+      "longitude": 100.1,
+      "available_elements": [
+        "PRCP",
+        "TMAX",
+        "TMIN"
+      ]
+    },
+    {
+      "station_id": "TH000048353",
+      "name": "LOEI",
+      "latitude": 17.45,
+      "longitude": 101.733,
+      "available_elements": [
+        "PRCP",
+        "TMAX",
+        "TMIN"
+      ]
+    },
+    {
+      "station_id": "TH000048356",
+      "name": "SAKON NAKHON",
+      "latitude": 17.15,
+      "longitude": 104.133,
+      "available_elements": [
+        "PRCP",
+        "TMAX",
+        "TMIN"
+      ]
+    },
+    {
+      "station_id": "TH000048357",
+      "name": "NAKHON PHANOM",
+      "latitude": 17.417,
+      "longitude": 104.783,
+      "available_elements": [
+        "PRCP",
+        "TMAX",
+        "TMIN"
+      ]
+    },
+    {
+      "station_id": "TH000048375",
+      "name": "MAE SOT",
+      "latitude": 16.667,
+      "longitude": 98.55,
+      "available_elements": [
+        "PRCP",
+        "TMAX",
+        "TMIN"
+      ]
+    },
+    {
+      "station_id": "TH000048376",
+      "name": "TAK",
+      "latitude": 16.883,
+      "longitude": 99.15,
+      "available_elements": [
+        "PRCP",
+        "TMAX",
+        "TMIN"
+      ]
+    },
+    {
+      "station_id": "TH000048378",
+      "name": "PHITSANULOK/SARIT",
+      "latitude": 16.817,
+      "longitude": 100.267,
+      "available_elements": [
+        "PRCP",
+        "TMAX",
+        "TMIN"
+      ]
+    },
+    {
+      "station_id": "TH000048379",
+      "name": "PHETCHABUN",
+      "latitude": 16.433,
+      "longitude": 101.15,
+      "available_elements": [
+        "PRCP",
+        "TMAX",
+        "TMIN"
+      ]
+    },
+    {
+      "station_id": "TH000048381",
+      "name": "KHON KAEN",
+      "latitude": 16.433,
+      "longitude": 102.833,
+      "available_elements": [
+        "PRCP",
+        "TMAX",
+        "TMIN"
+      ]
+    },
+    {
+      "station_id": "TH000048383",
+      "name": "MUKDAHAN",
+      "latitude": 16.533,
+      "longitude": 104.717,
+      "available_elements": [
+        "PRCP",
+        "TMAX",
+        "TMIN"
+      ]
+    },
+    {
+      "station_id": "TH000048400",
+      "name": "NAKHON SAWAN",
+      "latitude": 15.8,
+      "longitude": 100.167,
+      "available_elements": [
+        "PRCP",
+        "TMAX",
+        "TMIN"
+      ]
+    },
+    {
+      "station_id": "TH000048405",
+      "name": "ROI ET",
+      "latitude": 16.05,
+      "longitude": 103.683,
+      "available_elements": [
+        "PRCP",
+        "TMAX",
+        "TMIN"
+      ]
+    },
+    {
+      "station_id": "TH000048407",
+      "name": "UBON RATCHATHANI",
+      "latitude": 15.25,
+      "longitude": 104.867,
+      "available_elements": [
+        "PRCP",
+        "TMAX",
+        "TMIN"
+      ]
+    },
+    {
+      "station_id": "TH000048425",
+      "name": "SUPHAN BURI",
+      "latitude": 14.467,
+      "longitude": 100.133,
+      "available_elements": [
+        "PRCP",
+        "TMAX",
+        "TMIN"
+      ]
+    },
+    {
+      "station_id": "TH000048426",
+      "name": "LOP BURI",
+      "latitude": 14.8,
+      "longitude": 100.617,
+      "available_elements": [
+        "PRCP",
+        "TMAX",
+        "TMIN"
+      ]
+    },
+    {
+      "station_id": "TH000048430",
+      "name": "PRACHIN BURI",
+      "latitude": 14.05,
+      "longitude": 101.367,
+      "available_elements": [
+        "PRCP",
+        "TMAX",
+        "TMIN"
+      ]
+    },
+    {
+      "station_id": "TH000048431",
+      "name": "NAKHON RATCHASIMA",
+      "latitude": 14.967,
+      "longitude": 102.083,
+      "available_elements": [
+        "PRCP",
+        "TMAX",
+        "TMIN"
+      ]
+    },
+    {
+      "station_id": "TH000048432",
+      "name": "SURIN",
+      "latitude": 14.883,
+      "longitude": 103.5,
+      "available_elements": [
+        "PRCP",
+        "TMAX",
+        "TMIN"
+      ]
+    },
+    {
+      "station_id": "TH000048450",
+      "name": "KANCHANABURI",
+      "latitude": 14.017,
+      "longitude": 99.533,
+      "available_elements": [
+        "PRCP",
+        "TMAX",
+        "TMIN"
+      ]
+    },
+    {
+      "station_id": "TH000048455",
+      "name": "BANGKOK METROPOLIS",
+      "latitude": 13.733,
+      "longitude": 100.567,
+      "available_elements": [
+        "PRCP",
+        "TMAX",
+        "TMIN"
+      ]
+    },
+    {
+      "station_id": "TH000048456",
+      "name": "DON MUANG",
+      "latitude": 13.917,
+      "longitude": 100.6,
+      "available_elements": [
+        "PRCP",
+        "TMAX",
+        "TMIN"
+      ]
+    },
+    {
+      "station_id": "TH000048459",
+      "name": "CHON BURI",
+      "latitude": 13.367,
+      "longitude": 100.983,
+      "available_elements": [
+        "PRCP",
+        "TMAX",
+        "TMIN"
+      ]
+    },
+    {
+      "station_id": "TH000048462",
+      "name": "ARANYAPRATHET",
+      "latitude": 13.7,
+      "longitude": 102.583,
+      "available_elements": [
+        "PRCP",
+        "TMAX",
+        "TMIN"
+      ]
+    },
+    {
+      "station_id": "TH000048475",
+      "name": "HUA HIN",
+      "latitude": 12.583,
+      "longitude": 99.95,
+      "available_elements": [
+        "PRCP",
+        "TMAX",
+        "TMIN"
+      ]
+    },
+    {
+      "station_id": "TH000048477",
+      "name": "SATTAHIP",
+      "latitude": 12.683,
+      "longitude": 100.983,
+      "available_elements": [
+        "PRCP",
+        "TMAX",
+        "TMIN"
+      ]
+    },
+    {
+      "station_id": "TH000048480",
+      "name": "CHANTHABURI",
+      "latitude": 12.6,
+      "longitude": 102.117,
+      "available_elements": [
+        "PRCP",
+        "TMAX",
+        "TMIN"
+      ]
+    },
+    {
+      "station_id": "TH000048500",
+      "name": "PRACHUAP KHIRI KHAN",
+      "latitude": 11.8,
+      "longitude": 99.8,
+      "available_elements": [
+        "PRCP",
+        "TMAX",
+        "TMIN"
+      ]
+    },
+    {
+      "station_id": "TH000048501",
+      "name": "KHLONG YAI",
+      "latitude": 11.767,
+      "longitude": 102.883,
+      "available_elements": [
+        "PRCP",
+        "TMAX",
+        "TMIN"
+      ]
+    },
+    {
+      "station_id": "TH000048517",
+      "name": "CHUMPHON",
+      "latitude": 10.483,
+      "longitude": 99.183,
+      "available_elements": [
+        "PRCP",
+        "TMAX",
+        "TMIN"
+      ]
+    },
+    {
+      "station_id": "THM00048453",
+      "name": "BANG NA AGROMET",
+      "latitude": 13.667,
+      "longitude": 100.617,
+      "available_elements": [
+        "PRCP",
+        "TMAX",
+        "TMIN"
+      ]
+    },
+    {
+      "station_id": "THW00041018",
+      "name": "UDON THANI",
+      "latitude": 17.3833,
+      "longitude": 102.8,
+      "available_elements": [
+        "PRCP",
+        "TMAX",
+        "TMIN"
+      ]
+    },
+    {
+      "station_id": "VMM00048840",
+      "name": "THANH HOA",
+      "latitude": 19.75,
+      "longitude": 105.783,
+      "available_elements": [
+        "PRCP",
+        "TMAX",
+        "TMIN"
+      ]
+    },
+    {
+      "station_id": "VMM00048845",
+      "name": "VINH",
+      "latitude": 18.737,
+      "longitude": 105.671,
+      "available_elements": [
+        "PRCP",
+        "TMAX",
+        "TMIN"
+      ]
+    },
+    {
+      "station_id": "VMM00048848",
+      "name": "DONG HOI",
+      "latitude": 17.483,
+      "longitude": 106.6,
+      "available_elements": [
+        "PRCP",
+        "TMAX",
+        "TMIN"
+      ]
+    },
+    {
+      "station_id": "VMM00048917",
+      "name": "PHU QUOC",
+      "latitude": 10.217,
+      "longitude": 103.967,
+      "available_elements": [
+        "PRCP",
+        "TMAX",
+        "TMIN"
+      ]
+    }
+  ]
+}

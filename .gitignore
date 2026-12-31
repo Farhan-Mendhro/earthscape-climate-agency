@@ -3,3 +3,7 @@ dist/
 .env
 __pycache__/
 .venv/
+
+# Generated climate datasets (keep locally, do not commit)
+data/raw/noaa/
+data/interim/**/normalized_climate.csv
