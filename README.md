@@ -1,7 +1,7 @@
 # EarthScape Climate Agency
 A university climate intelligence platform.
 Stack: React, TypeScript, Vite, Flask, PyMongo, MongoDB.
-Folders: frontend/, backend/, tests/, docs/; the rest are notes for future stages.
+Folders: frontend/, backend/, tests/, docs/, plus the big-data stages in analytics/, ingestion/, hadoop/, impala/, database/, deployment/, integration/, tableau/.
 
 ## Frontend preview (npm only, Node 20.19+)
     Landing page, login, dashboard, alerts and feedback with sample data.
@@ -25,5 +25,8 @@ Login, logout, roles, dashboard and alert reads, feedback saving, preview.
 ## Planned
 Data pipeline, alert generation, Apache deployment.
 
-## Stub / placeholder folders (not implemented yet)
-- `analytics/`, `database/`, `deployment/`, `hadoop/`, `impala/`, `ingestion/`, `tableau/`: short README notes for planned future stages.
+## Big-data folders
+- `analytics/`, `ingestion/`, `hadoop/`, `impala/`: implemented scripts and SQL; see each folder's README.
+- `database/`, `deployment/`: planned stages; placeholder notes only for now.
+- `integration/`: `load_results_to_mongodb.py` loads pipeline results into MongoDB (not runnable here yet; see its README).
+- `tableau/`: `export_for_tableau.py` builds Tableau-ready CSV exports in `tableau/exports/`; workbooks (.twb/.tmn) are owner-supplied.

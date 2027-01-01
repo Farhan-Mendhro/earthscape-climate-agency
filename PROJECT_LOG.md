@@ -23,6 +23,8 @@ TypeScript check, production build, 4 API tests (database mocked).
 Python `.venv` + `requirements.txt` install (needs owner approval), `.env` setup, MongoDB setup,
 `tests/test_api.py` re-run, `create_user.py`, Flask startup with `.env`, login/dashboard/alerts/feedback
 against real MongoDB, desktop (1440px) and mobile (390px) browser check on this machine.
+Run the analytics scripts (`data/interim/analytics/` is not generated yet), then re-run
+`python3 tableau/export_for_tableau.py` for the five analytics exports.
 
 ## Frontend updates (2026-12-27)
 - Removed the white `Open dashboard` button at the bottom of the About section.
@@ -47,3 +49,20 @@ No login rate limiting. Data fields are provisional. JavaScript bundle is over 5
 Flowora-style hero (components/Circuit.tsx, HeroCards.tsx), separate Overview, Features and
 About sections. Checked in headless Chromium at 1440x900 and 390x844: nav links, no page
 errors, no horizontal overflow.
+
+## Tableau updates (2027-01-01)
+- Replaced the `tableau/` stub README with real docs (purpose, export schema mirroring `docs/DATA_HANDOFF.md`, usage, limitations).
+- Added `tableau/export_for_tableau.py` (Python stdlib only): copies analytics outputs from `data/interim/analytics/` into `tableau/exports/` and builds `climate_summary.csv` (month, temp, rain + unit columns) from `data/interim/combined/normalized_climate.csv`.
+- Verified on this machine: `python3 -m py_compile` passed; the script ran and wrote `tableau/exports/climate_summary.csv` (73 monthly rows, 2020-01 to 2025-12 plus simulated 2026-12; coordinator re-checked the file). The five analytics-output exports were reported not-found because `data/interim/analytics/` has not been generated.
+- Untested / blocked: viewing exports in Tableau (no Tableau software here); MongoDB-side exports (no MongoDB here).
+
+## Integration updates (2027-01-01)
+- `integration/load_results_to_mongodb.py` was a 0-byte placeholder; wrote a real loader (pymongo + python-dotenv, both already in requirements.txt): climate_summary/readings from the interim CSVs, optional --anomalies/--predictions CSVs, collections cleared before insert (idempotent re-runs), env contract matching backend/config.py (MONGO_URI, MONGO_DB).
+- Wrote `integration/README.md` (was empty): sources, prerequisites, how to run.
+- Verified: `python3 -m py_compile` passed (coordinator re-checked). NOT run against MongoDB: no MongoDB, `.env`, or `.venv` on this machine (known blockers).
+
+## Proposed next fixes (not applied; need owner decision)
+- No write path for alerts: `docs/DATA_HANDOFF.md` lists alerts, but `backend/app.py` only reads them (GET /api/alerts). Add an admin-only POST /api/alerts or a generator script.
+- `database/seed/demo_data.py` and `database/scripts/create_indexes.js` are 0-byte placeholders.
+- `backend/app.py` `documents()` reads climate_summary without a sort; add sort by month for deterministic dashboard ordering.
+- `.env.example` SECRET_KEY is empty with no note that it must be filled.
