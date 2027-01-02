@@ -1,35 +1,5 @@
 #!/usr/bin/env python3
-"""Load EarthScape pipeline results into MongoDB.
-
-The data programs (ingestion/ and analytics/) write CSV files. This script
-turns those files into the documents described in docs/DATA_HANDOFF.md and
-inserts them into MongoDB, where the Flask backend reads them:
-
-- climate_summary: one document per month {month, temp, rain}, built from
-  data/interim/combined/normalized_climate.csv
-- readings: one document per sensor reading {sensor, region, value}, built
-  from data/interim/sensors/normalized_climate.csv
-- anomalies: {title, severity}, built from an anomaly results CSV produced
-  by analytics/anomaly_detection/climate_anomaly_detector.py (optional;
-  pass it with --anomalies)
-- predictions: {label, value}, built from a predictions CSV produced by
-  analytics/models/predict_climate_trends.py (optional; pass it with
-  --predictions)
-
-Each collection is cleared before loading, so the script can be re-run
-safely after new data arrives.
-
-Prerequisites (not yet set up on the dev machine):
-- MongoDB running and reachable via MONGO_URI in .env
-- .env configured (see .env.example)
-- pymongo and python-dotenv installed (both listed in requirements.txt)
-
-Usage, from the project root:
-    python3 integration/load_results_to_mongodb.py
-    python3 integration/load_results_to_mongodb.py \
-        --anomalies data/interim/anomalies/anomaly_results.csv \
-        --predictions data/interim/predictions/predictions.csv
-"""
+"""Load EarthScape Hadoop and analytics results into MongoDB safely."""
 
 import argparse
 import csv
@@ -38,197 +8,328 @@ import sys
 from pathlib import Path
 
 from dotenv import load_dotenv
-from pymongo import MongoClient
-from pymongo.errors import PyMongoError
+from pymongo import MongoClient, ReplaceOne
 
-PROJECT_ROOT = Path(__file__).resolve().parents[1]
-if str(PROJECT_ROOT) not in sys.path:
-    sys.path.insert(0, str(PROJECT_ROOT))
+ROOT = Path(__file__).resolve().parents[1]
+load_dotenv(ROOT / ".env")
 
-from ingestion.common.climate_schema import (
-    MISSING_NUMBERS,
-    MISSING_TOKENS,
-    PRECIPITATION_VARIABLES,
-    TEMPERATURE_VARIABLES,
-)
-
-# Same environment variables the backend uses (backend/config.py).
-load_dotenv(PROJECT_ROOT / ".env")
 MONGO_URI = os.getenv("MONGO_URI", "mongodb://127.0.0.1:27017")
 MONGO_DB = os.getenv("MONGO_DB", "earthscape")
 
-COMBINED_CSV = PROJECT_ROOT / "data/interim/combined/normalized_climate.csv"
-SENSORS_CSV = PROJECT_ROOT / "data/interim/sensors/normalized_climate.csv"
+DEFAULT_SUMMARY = ROOT / "data/interim/hadoop/monthly_summaries.tsv"
+DEFAULT_COMBINED = ROOT / "data/interim/combined/normalized_climate.csv"
+DEFAULT_ANOMALIES = ROOT / "data/interim/hadoop/anomalies.csv"
+DEFAULT_CORRELATIONS = ROOT / "data/interim/hadoop/correlations.csv"
+DEFAULT_PREDICTIONS = ROOT / "data/interim/analytics/predictions.csv"
+
+DEFAULT_LOCATION = "lat_10.000_lon_100.000"
+
+MISSING = {"", "na", "n/a", "nan", "null", "none", "missing",
+           "-999", "-999.0", "-999.9", "-9999", "-9999.0"}
 
 
-def to_number(text):
-    """Convert a CSV value to a float, or return None for missing values."""
-    text = text.strip()
-    if text.lower() in MISSING_TOKENS:
+def number(value):
+    text = str(value or "").strip()
+    if text.lower() in MISSING:
         return None
     try:
-        number = float(text)
+        return float(text)
     except ValueError:
         return None
-    if number in MISSING_NUMBERS:  # pipeline placeholders like -999
-        return None
-    return number
 
 
-def build_climate_summary(path):
-    """Average temperature and rain per month from the combined CSV.
+def tagged_number(value):
+    """Read Hadoop fields such as score=4.25."""
+    return number(value.split("=", 1)[-1])
 
-    The file is read row by row (streaming) so large files stay in memory
-    only as one month of totals at a time.
-    """
-    totals = {}  # month -> [temp_sum, temp_count, rain_sum, rain_count]
-    with open(path, encoding="utf-8-sig", newline="") as handle:
-        reader = csv.DictReader(handle)
-        for row in reader:
-            month = row["date"][:7]  # YYYY-MM from YYYY-MM-DD
-            value = to_number(row["value"])
-            if value is None:
+
+def build_climate_summary(path, location):
+    """Read Hadoop's headerless TSV monthly summary output."""
+    months = {}
+
+    with path.open(encoding="utf-8-sig", newline="") as handle:
+        reader = csv.reader(handle, delimiter="\t")
+
+        for line_number, row in enumerate(reader, start=1):
+            if not row:
                 continue
-            bucket = totals.setdefault(month, [0.0, 0, 0.0, 0])
-            if row["variable"] in TEMPERATURE_VARIABLES:
-                bucket[0] += value
-                bucket[1] += 1
-            elif row["variable"] in PRECIPITATION_VARIABLES:
-                bucket[2] += value
-                bucket[3] += 1
+            if len(row) < 13:
+                raise ValueError(
+                    f"Invalid Hadoop summary row at line {line_number}"
+                )
+
+            source, row_location, year, month, variable, unit = row[:6]
+            mean_value, _, _, total = row[6:10]
+
+            if source != "NASA_POWER" or row_location != location:
+                continue
+
+            month_key = f"{year}-{month}"
+            record = months.setdefault(month_key, {
+                "month": month_key,
+                "source": source,
+                "location": location,
+            })
+
+            if variable == "T2M":
+                record["temp"] = number(mean_value)
+                record["temp_unit"] = unit
+            elif variable == "PRECTOTCORR":
+                # Hadoop total converts daily mm/day readings into monthly mm.
+                record["rain"] = number(total)
+                record["rain_unit"] = "mm"
 
     documents = []
-    for month in sorted(totals):
-        temp_sum, temp_count, rain_sum, rain_count = totals[month]
-        document = {"month": month}
-        if temp_count:
-            document["temp"] = round(temp_sum / temp_count, 2)
-        if rain_count:
-            document["rain"] = round(rain_sum / rain_count, 2)
-        documents.append(document)
-    return documents
+    for month in sorted(months):
+        record = months[month]
+        if record.get("temp") is None or record.get("rain") is None:
+            continue
+
+        record["_id"] = month
+        record["temp"] = round(record["temp"], 2)
+        record["rain"] = round(record["rain"], 2)
+        documents.append(record)
+
+    if not documents:
+        raise ValueError(f"No complete monthly summaries found for {location}")
+
+    # The dashboard needs the latest 12 months.
+    return documents[-12:]
 
 
 def build_readings(path):
-    """One document per sensor reading: sensor, region, value.
-
-    Sensor locations look like "STATION__SENSOR". The field names in
-    docs/DATA_HANDOFF.md are provisional, so this mapping is the first
-    guess; revisit it once real sensor metadata exists.
-    """
+    """Use simulated sensor temperature readings in the combined CSV."""
     documents = []
-    with open(path, encoding="utf-8-sig", newline="") as handle:
+
+    with path.open(encoding="utf-8-sig", newline="") as handle:
         reader = csv.DictReader(handle)
+
         for row in reader:
-            location = row["location"]
-            if "__" in location:
-                region, sensor = location.split("__", 1)
-            else:
-                region, sensor = "", location
+            location = row.get("location", "")
+            value = number(row.get("value"))
+
+            if (row.get("source") != "SIMULATED"
+                    or "__" not in location
+                    or row.get("variable") != "T2M"
+                    or value is None):
+                continue
+
+            region, sensor = location.split("__", 1)
+            date = row["date"]
+            unit = row.get("unit", "C")
+
             documents.append({
+                "_id": f"{sensor}|{date}|T2M",
                 "sensor": sensor,
                 "region": region,
-                "value": to_number(row["value"]),
+                "value": f"{value:.2f} {unit}",
+                "date": date,
+                "variable": "T2M",
+                "unit": unit,
+                "source": "SIMULATED",
             })
-    return documents
+
+    return sorted(documents, key=lambda item: item["date"], reverse=True)
 
 
 def build_anomalies(path):
-    """Map anomaly detector results to {title, severity}.
-
-    Only rows the detector flagged (status == "anomaly") become documents.
-    Severity comes from the detector's score: larger absolute score means
-    more severe. The threshold choice is provisional.
-    """
+    """Read Hadoop's headerless 11-column anomaly output."""
     documents = []
-    with open(path, encoding="utf-8-sig", newline="") as handle:
-        reader = csv.DictReader(handle)
-        for row in reader:
-            if row.get("status") != "anomaly":
+
+    with path.open(encoding="utf-8-sig", newline="") as handle:
+        reader = csv.reader(handle)
+
+        for line_number, row in enumerate(reader, start=1):
+            if not row:
                 continue
-            score = to_number(row.get("score", "")) or 0.0
-            if abs(score) >= 3:
-                severity = "high"
-            elif abs(score) >= 2:
-                severity = "medium"
-            else:
-                severity = "low"
+            if len(row) != 11:
+                raise ValueError(
+                    f"Invalid Hadoop anomaly row at line {line_number}"
+                )
+
+            (source, location, date, variable, raw_value, unit,
+             median, mad, years, baseline_n, raw_score) = row
+
+            score = tagged_number(raw_score)
+            if score is None:
+                continue
+
+            absolute_score = abs(score)
+            severity = (
+                "high" if absolute_score >= 6
+                else "medium" if absolute_score >= 4.5
+                else "low"
+            )
+
             documents.append({
-                "title": f"{row['variable']} anomaly at {row['location']} on {row['date']}",
+                "_id": f"{source}|{location}|{date}|{variable}",
+                "title": f"{variable} anomaly at {location} on {date}",
                 "severity": severity,
+                "source": source,
+                "location": location,
+                "date": date,
+                "variable": variable,
+                "value": number(raw_value),
+                "unit": unit,
+                "score": score,
+                "baseline_median": tagged_number(median),
+                "baseline_mad": tagged_number(mad),
+                "baseline_years": tagged_number(years),
+                "baseline_n": tagged_number(baseline_n),
             })
+
+    return sorted(documents, key=lambda item: item["date"], reverse=True)
+
+
+def build_correlations(path):
+    """Read Hadoop's headerless eight-column correlation output."""
+    documents = []
+
+    with path.open(encoding="utf-8-sig", newline="") as handle:
+        reader = csv.reader(handle)
+
+        for line_number, row in enumerate(reader, start=1):
+            if not row:
+                continue
+            if len(row) != 8:
+                raise ValueError(
+                    f"Invalid Hadoop correlation row at line {line_number}"
+                )
+
+            (source, location, var1, unit1, var2,
+             unit2, paired_count, pearson_r) = row
+
+            r = number(pearson_r)
+            if r is None:
+                continue
+
+            documents.append({
+                "_id": f"{source}|{location}|{var1}|{var2}",
+                "source": source,
+                "location": location,
+                "variable_1": var1,
+                "unit_1": unit1,
+                "variable_2": var2,
+                "unit_2": unit2,
+                "paired_count": int(paired_count),
+                "pearson_r": r,
+            })
+
     return documents
 
 
 def build_predictions(path):
-    """Map prediction rows to {label, value}.
-
-    The predictions CSV has one row per future month, location and
-    variable; label identifies it and value is the predicted number.
-    """
+    """Read the generated future prediction CSV."""
     documents = []
-    with open(path, encoding="utf-8-sig", newline="") as handle:
+
+    with path.open(encoding="utf-8-sig", newline="") as handle:
         reader = csv.DictReader(handle)
+
+        required = {"source", "location", "variable", "month",
+                    "predicted_value", "unit"}
+        if not required.issubset(reader.fieldnames or []):
+            raise ValueError("Prediction CSV has an unexpected header")
+
         for row in reader:
+            value = number(row["predicted_value"])
+            if value is None:
+                continue
+
             documents.append({
-                "label": f"{row['location']} {row['variable']} {row['month']}",
-                "value": to_number(row["predicted_value"]),
+                "_id": (
+                    f"{row['source']}|{row['location']}|"
+                    f"{row['variable']}|{row['month']}"
+                ),
+                "label": (
+                    f"{row['location']} {row['variable']} {row['month']}"
+                ),
+                "value": round(value, 4),
+                "month": row["month"],
+                "source": row["source"],
+                "location": row["location"],
+                "variable": row["variable"],
+                "unit": row["unit"],
+                "model_type": row.get("model_type", ""),
+                "train_start": row.get("train_start", ""),
+                "train_end": row.get("train_end", ""),
             })
+
     return documents
 
 
-def insert_in_batches(collection, documents, batch_size=500):
-    """Insert documents in batches so very large files do not overflow one request."""
+def upsert_documents(database, collection_name, documents, batch_size=500):
+    """Insert or update records without deleting existing collection data."""
+    collection = database[collection_name]
+    processed = 0
+
     for start in range(0, len(documents), batch_size):
-        collection.insert_many(documents[start:start + batch_size])
+        batch = documents[start:start + batch_size]
+        operations = [
+            ReplaceOne({"_id": doc["_id"]}, doc, upsert=True)
+            for doc in batch
+        ]
 
+        if operations:
+            collection.bulk_write(operations, ordered=False)
+            processed += len(operations)
 
-def load_collection(database, name, documents):
-    """Clear a collection, then insert the documents."""
-    collection = database[name]
-    collection.delete_many({})
-    insert_in_batches(collection, documents)
+    print(f"{collection_name}: processed {processed} documents")
 
 
 def main():
     parser = argparse.ArgumentParser(
-        description="Load EarthScape pipeline results into MongoDB."
+        description="Load EarthScape Hadoop and analytics results into MongoDB."
     )
-    parser.add_argument(
-        "--anomalies",
-        help="Anomaly results CSV from climate_anomaly_detector.py (optional)",
-    )
-    parser.add_argument(
-        "--predictions",
-        help="Predictions CSV from predict_climate_trends.py (optional)",
-    )
+    parser.add_argument("--location", default=DEFAULT_LOCATION)
+    parser.add_argument("--summary", type=Path, default=DEFAULT_SUMMARY)
+    parser.add_argument("--combined", type=Path, default=DEFAULT_COMBINED)
+    parser.add_argument("--anomalies", type=Path, default=DEFAULT_ANOMALIES)
+    parser.add_argument("--correlations", type=Path, default=DEFAULT_CORRELATIONS)
+    parser.add_argument("--predictions", type=Path, default=DEFAULT_PREDICTIONS)
     args = parser.parse_args()
 
-    # Fail early with a clear message if an input file is missing.
-    for path in (COMBINED_CSV, SENSORS_CSV):
-        if not path.exists():
-            sys.exit(f"Missing input file: {path}. Run the ingestion pipeline first.")
-    if args.anomalies and not Path(args.anomalies).exists():
-        sys.exit(f"Missing anomaly file: {args.anomalies}")
-    if args.predictions and not Path(args.predictions).exists():
-        sys.exit(f"Missing predictions file: {args.predictions}")
+    inputs = {
+        "Hadoop monthly summaries": args.summary,
+        "Combined climate data": args.combined,
+        "Hadoop anomalies": args.anomalies,
+        "Hadoop correlations": args.correlations,
+        "2027 predictions": args.predictions,
+    }
 
-    client = MongoClient(MONGO_URI, serverSelectionTimeoutMS=5000)
-    database = client[MONGO_DB]
+    for label, path in inputs.items():
+        if not path.is_file():
+            sys.exit(f"Missing {label}: {path}")
 
     try:
-        load_collection(database, "climate_summary", build_climate_summary(COMBINED_CSV))
-        load_collection(database, "readings", build_readings(SENSORS_CSV))
-        if args.anomalies:
-            load_collection(database, "anomalies", build_anomalies(args.anomalies))
-        if args.predictions:
-            load_collection(database, "predictions", build_predictions(args.predictions))
-    except PyMongoError as error:
-        sys.exit(f"Cannot reach MongoDB: {error}")
-    finally:
-        client.close()
+        # Prepare and validate all data before writing anything to MongoDB.
+        datasets = {
+            "climate_summary": build_climate_summary(args.summary, args.location),
+            "readings": build_readings(args.combined),
+            "anomalies": build_anomalies(args.anomalies),
+            "correlations": build_correlations(args.correlations),
+            "predictions": build_predictions(args.predictions),
+        }
 
-    print(f"Loaded results into database '{MONGO_DB}'.")
+        if not datasets["readings"]:
+            raise ValueError("No simulated sensor temperature readings found")
+        if not datasets["predictions"]:
+            raise ValueError("No prediction records found")
+        if not datasets["anomalies"]:
+            raise ValueError("No Hadoop anomaly records found")
+        if not datasets["correlations"]:
+            raise ValueError("No Hadoop correlation records found")
+
+        with MongoClient(MONGO_URI, serverSelectionTimeoutMS=5000) as client:
+            client.admin.command("ping")
+            database = client[MONGO_DB]
+
+            for name, documents in datasets.items():
+                upsert_documents(database, name, documents)
+
+        print(f"\nSuccessfully loaded database '{MONGO_DB}'.")
+
+    except Exception as error:
+        sys.exit(f"Loader failed: {error}")
 
 
 if __name__ == "__main__":

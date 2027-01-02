@@ -38,8 +38,8 @@ hadoop jar "$STREAMING_JAR" \
     -D stream.num.map.output.key.fields=6 \
     -D mapreduce.partition.keypartitioner.options=-k1,6 \
     -D mapreduce.partition.keycomparator.options="-k1,6" \
-    -partitioner org.apache.hadoop.mapred.lib.KeyFieldBasedPartitioner \
     -files "$MAPPER_FILE,$REDUCER_FILE" \
+    -partitioner org.apache.hadoop.mapred.lib.KeyFieldBasedPartitioner \
     -input "$INPUT_PATH" \
     -output "$OUTPUT_PATH" \
     -mapper "python3 monthly_climate_mapper.py" \
